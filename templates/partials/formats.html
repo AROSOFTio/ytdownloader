@@ -1,0 +1,95 @@
+﻿{% if error %}
+<div class="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800">
+  {{ error }}
+</div>
+{% elif formats %}
+<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <div class="border-b border-slate-200 px-4 py-4 sm:px-5">
+    <h2 class="text-lg font-semibold">Available Qualities</h2>
+    <p class="mt-1 text-sm text-slate-600">{{ title }}</p>
+  </div>
+
+  {% if not ffmpeg_ready %}
+  <div class="mx-4 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 sm:mx-5">
+    FFmpeg is missing. "MAX Quality" and "Audio Only (MP3)" are disabled.
+  </div>
+  {% endif %}
+
+  <div class="grid gap-2 px-4 py-4 sm:grid-cols-2 sm:px-5">
+    <form hx-post="/api/start" hx-target="#progress-container" hx-swap="innerHTML">
+      <input type="hidden" name="url" value="{{ url }}">
+      <input type="hidden" name="mode" value="best">
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white enabled:hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
+        {% if not ffmpeg_ready %}disabled{% endif %}
+      >
+        Download MAX Quality (bestvideo+bestaudio)
+      </button>
+    </form>
+
+    <form hx-post="/api/start" hx-target="#progress-container" hx-swap="innerHTML">
+      <input type="hidden" name="url" value="{{ url }}">
+      <input type="hidden" name="mode" value="audio">
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white enabled:hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-300"
+        {% if not ffmpeg_ready %}disabled{% endif %}
+      >
+        Audio Only (MP3)
+      </button>
+    </form>
+  </div>
+
+  <div class="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
+    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-3 py-2">Quality</th>
+          <th class="px-3 py-2">Ext</th>
+          <th class="px-3 py-2">FPS</th>
+          <th class="px-3 py-2">Estimated Size</th>
+          <th class="px-3 py-2">Format ID</th>
+          <th class="px-3 py-2">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for fmt in formats %}
+        <tr>
+          <td class="px-3 py-3 font-medium text-slate-800">{{ fmt.height }}p</td>
+          <td class="px-3 py-3 text-slate-700">{{ fmt.ext }}</td>
+          <td class="px-3 py-3 text-slate-700">{{ fmt.fps }}</td>
+          <td class="px-3 py-3 text-slate-700">{{ fmt.filesize_human }}</td>
+          <td class="px-3 py-3 font-mono text-xs text-slate-700">{{ fmt.format_id }}</td>
+          <td class="px-3 py-3">
+            <form hx-post="/api/start" hx-target="#progress-container" hx-swap="innerHTML">
+              <input type="hidden" name="url" value="{{ url }}">
+              <input type="hidden" name="mode" value="format">
+              <input type="hidden" name="format_id" value="{{ fmt.format_id }}">
+              <button type="submit" class="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700">
+                Download This
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+
+        {% if audio_reference %}
+        <tr class="bg-slate-50/70">
+          <td class="px-3 py-3 font-medium text-slate-800">{{ audio_reference.label }}</td>
+          <td class="px-3 py-3 text-slate-700">{{ audio_reference.ext }}</td>
+          <td class="px-3 py-3 text-slate-700">{{ audio_reference.fps }}</td>
+          <td class="px-3 py-3 text-slate-700">{{ audio_reference.filesize_human }}</td>
+          <td class="px-3 py-3 font-mono text-xs text-slate-700">{{ audio_reference.format_id }}</td>
+          <td class="px-3 py-3 text-xs text-slate-500">Reference</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+  No video qualities were found for this URL.
+</div>
+{% endif %}
